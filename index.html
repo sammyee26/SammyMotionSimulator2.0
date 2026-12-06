@@ -1,0 +1,3022 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sammy Motion Works 2.0</title>
+
+<!--
+SAMMY MOTION WORKS 2.0
+Accessible Universal Platform by Sammy Motion Works
+Developer: samsan123
+
+This is a standalone browser prototype implementing a subset
+of the planned 202 features.
+
+Includes:
+- Local video playback
+- Editable motion cues
+- Audio-responsive AutoCue with silence detection
+- Virtual motion visualization
+- Project saving and importing/exporting
+- Undo and redo
+- Virtual auditorium
+- Seven procedural arcade environments with eight rides each
+- Christmas interface and calendar
+
+The 56 rides are procedural demonstrations, not 56 fully
+developed games or independently modeled attractions.
+
+Physical hardware control is NOT implemented.
+All motion is simulated on screen.
+Marketplace, optical disc playback, advanced scene recognition,
+and the remaining roadmap features require further development.
+
+No external libraries, payments, or accounts.
+-->
+
+<style>
+:root {
+    --bg: #080e1c;
+    --panel: #131e30;
+    --panel2: #1c2b42;
+    --accent: #54aaff;
+    --gold: #ffd477;
+    --text: #f5f7ff;
+    --muted: #a4b3ca;
+    --border: #30425c;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    padding: 24px;
+    background: linear-gradient(135deg, #102744, #101525);
+    border-bottom: 1px solid var(--border);
+}
+
+header h1 {
+    margin: 0;
+    font-size: clamp(24px, 5vw, 42px);
+}
+
+header p {
+    color: var(--muted);
+}
+
+.gold {
+    color: var(--gold);
+}
+
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+    background: var(--panel);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+button, input, select, textarea {
+    font: inherit;
+}
+
+button {
+    padding: 11px 16px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel2);
+    color: var(--text);
+    cursor: pointer;
+}
+
+button:hover {
+    border-color: var(--accent);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid var(--accent);
+}
+
+button.primary {
+    background: var(--accent);
+    color: #071322;
+    font-weight: bold;
+}
+
+button.danger {
+    background: #742f3b;
+}
+
+button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+main {
+    max-width: 1500px;
+    margin: auto;
+    padding: 16px;
+}
+
+.page {
+    display: none;
+}
+
+.page.active {
+    display: block;
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+}
+
+.stat {
+    background: var(--panel2);
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.stat strong {
+    display: block;
+    font-size: 34px;
+    color: var(--gold);
+}
+
+.controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin: 12px 0;
+}
+
+label {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+input:not([type="checkbox"]),
+select,
+textarea {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px;
+    max-width: 100%;
+}
+
+input[type="range"] {
+    width: 100%;
+}
+
+input[type="number"],
+input[type="text"] {
+    width: 100%;
+}
+
+video {
+    width: 100%;
+    max-height: 480px;
+    background: black;
+    border-radius: 8px;
+}
+
+.small {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#notification {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--panel2);
+    padding: 15px;
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    z-index: 100;
+    display: none;
+    max-width: 85vw;
+}
+
+.timeline {
+    position: relative;
+    height: 190px;
+    background: #080f1d;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.track {
+    height: 60px;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+}
+
+.track-label {
+    position: absolute;
+    left: 5px;
+    top: 3px;
+    color: var(--muted);
+    font-size: 11px;
+    pointer-events: none;
+}
+
+.cue-block {
+    position: absolute;
+    top: 22px;
+    height: 30px;
+    min-width: 5px;
+    border-radius: 4px;
+    background: #2469aa;
+    overflow: hidden;
+    cursor: grab;
+    font-size: 11px;
+    padding: 5px;
+    white-space: nowrap;
+}
+
+.cue-block.auto {
+    background: #6d48aa;
+}
+
+.cue-block.selected {
+    outline: 2px solid var(--gold);
+}
+
+#playhead {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #ffda75;
+    pointer-events: none;
+    z-index: 10;
+}
+
+.table-wrap {
+    overflow-x: auto;
+    max-height: 350px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 9px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.seat-stage {
+    height: 270px;
+    perspective: 700px;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(#29445e, #080e1c);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.virtual-seat {
+    width: 115px;
+    height: 145px;
+    transform-style: preserve-3d;
+    transition: transform .12s linear;
+}
+
+.seat-back {
+    width: 100%;
+    height: 110px;
+    background: linear-gradient(90deg, #702635, #bc4855, #702635);
+    border: 5px solid #242733;
+    border-radius: 25px 25px 8px 8px;
+}
+
+.seat-base {
+    height: 50px;
+    background: #a83b4b;
+    border: 5px solid #242733;
+    border-radius: 8px;
+    transform: rotateX(45deg);
+}
+
+.meter {
+    height: 12px;
+    background: #070d16;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.meter > div {
+    width: 0%;
+    height: 100%;
+    background: var(--accent);
+}
+
+.arcade-card {
+    background: var(--panel2);
+    padding: 18px;
+    border-radius: 12px;
+}
+
+.arcade-icon {
+    font-size: 45px;
+}
+
+.ride-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 8px;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    border-radius: 10px;
+    background: black;
+}
+
+#arcadeCanvas {
+    aspect-ratio: 16 / 9;
+}
+
+.auditorium {
+    background: radial-gradient(ellipse at top, #293447, #03050b 75%);
+    border-radius: 15px;
+    padding: 25px 12px;
+    overflow: hidden;
+    perspective: 850px;
+}
+
+.cinema-screen {
+    max-width: 900px;
+    margin: auto;
+    border: 8px solid #252c37;
+    box-shadow: 0 0 45px #89bfff33;
+    background: black;
+}
+
+.cinema-screen video {
+    border-radius: 0;
+    display: block;
+    object-fit: contain;
+}
+
+.cinema-seats {
+    display: grid;
+    gap: 15px;
+    margin: 25px auto 0;
+    max-width: 800px;
+}
+
+.seat-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    transform-style: preserve-3d;
+}
+
+.cinema-seat {
+    background: linear-gradient(#a83244, #551925);
+    width: clamp(25px, 7vw, 65px);
+    height: clamp(35px, 7vw, 65px);
+    border: 3px solid #1c1b25;
+    border-radius: 12px 12px 5px 5px;
+    transition: transform .15s linear;
+    padding: 0;
+    font-size: 10px;
+}
+
+.cinema-seat.chosen {
+    border-color: var(--gold);
+}
+
+.gift-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 10px;
+}
+
+.gift {
+    text-align: center;
+    background: var(--panel2);
+    border-radius: 12px;
+    padding: 20px 8px;
+}
+
+.gift span {
+    display: block;
+    font-size: 32px;
+}
+
+body.christmas {
+    --accent: #69d9a0;
+    --panel: #142b27;
+    --panel2: #204039;
+    --border: #3d665b;
+    --bg: #071b16;
+}
+
+body.high-contrast {
+    --bg: #000;
+    --panel: #111;
+    --panel2: #222;
+    --text: #fff;
+    --muted: #fff;
+    --border: #aaa;
+    --accent: #ffff00;
+}
+
+body.large-text {
+    font-size: 19px;
+}
+
+body.reduced-motion * {
+    transition: none !important;
+    animation: none !important;
+}
+
+#snow {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    overflow: hidden;
+}
+
+.snowflake {
+    position: absolute;
+    color: white;
+    animation: snowfall linear infinite;
+}
+
+@keyframes snowfall {
+    from { transform: translateY(-30px); }
+    to { transform: translateY(110vh); }
+}
+
+footer {
+    padding: 30px;
+    text-align: center;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+}
+
+@media(max-width: 600px) {
+    main { padding: 8px; }
+    .panel { padding: 12px; }
+    nav button { flex: 1 1 120px; }
+    header { padding: 18px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="gold">AUPSMW PRESENTS</div>
+    <h1>Sammy Motion Works 2.0</h1>
+    <h2>The Ultimate Motion Update</h2>
+    <p>Accessible Universal Platform by Sammy Motion Works</p>
+    <strong class="gold">CREATE MOTION. WATCH MOTION. PLAY MOTION.</strong>
+</header>
+
+<nav aria-label="Main navigation">
+    <button onclick="showPage('home')">Home</button>
+    <button onclick="showPage('studio')">Creator Studio</button>
+    <button onclick="showPage('cinema')">Digital Cinema</button>
+    <button onclick="showPage('arcade')">Virtual Arcade</button>
+    <button onclick="showPage('hardware')">Physical Rigs</button>
+    <button onclick="showPage('christmas')">Christmas</button>
+    <button onclick="showPage('settings')">Settings</button>
+</nav>
+
+<main>
+
+<section id="home" class="page active">
+
+    <div class="panel">
+        <h2>Welcome to the future of motion.</h2>
+        <p>
+            Create synchronized motion projects, explore virtual
+            simulator experiences, and watch your own videos
+            inside a virtual motion auditorium.
+        </p>
+
+        <div class="grid">
+            <div class="stat">
+                <strong>202</strong>
+                Planned roadmap features
+            </div>
+            <div class="stat">
+                <strong>7</strong>
+                Arcade game environments
+            </div>
+            <div class="stat">
+                <strong>56</strong>
+                Procedural ride demonstrations
+            </div>
+            <div class="stat">
+                <strong>$0</strong>
+                Website admission
+            </div>
+        </div>
+
+        <p class="small">
+            Development preview. Not all 202 roadmap features
+            are implemented. Physical motion output is unavailable.
+        </p>
+    </div>
+
+    <div class="grid">
+        <div class="panel">
+            <h2>Creator Studio</h2>
+            <p>Create and edit synchronized virtual motion cues.</p>
+            <button class="primary" onclick="showPage('studio')">
+                Start Creating
+            </button>
+        </div>
+
+        <div class="panel">
+            <h2>Virtual Auditorium</h2>
+            <p>Your own cinema with animated virtual motion seats.</p>
+            <button class="primary" onclick="showPage('cinema')">
+                Enter Auditorium
+            </button>
+        </div>
+
+        <div class="panel">
+            <h2>Virtual Arcade</h2>
+            <p>Seven environments containing eight rides each.</p>
+            <button class="primary" onclick="showPage('arcade')">
+                Enter Arcade
+            </button>
+        </div>
+
+        <div class="panel">
+            <h2>Christmas Celebration</h2>
+            <p>Explore the Christmas event calendar.</p>
+            <button class="primary" onclick="showPage('christmas')">
+                Open Christmas Event
+            </button>
+        </div>
+    </div>
+</section>
+
+<section id="studio" class="page">
+
+    <div class="panel">
+        <h2>SMW Creator Studio</h2>
+
+        <div class="grid">
+            <div>
+                <label for="projectName">Project name</label>
+                <input id="projectName" type="text"
+                       value="Untitled Motion Project">
+            </div>
+
+            <div>
+                <label for="projectType">Project type</label>
+                <select id="projectType">
+                    <option>Movie</option>
+                    <option>Series</option>
+                    <option>Video</option>
+                    <option>Virtual Ride</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="videoInput">Import local video</label>
+                <input id="videoInput" type="file" accept="video/*">
+            </div>
+        </div>
+
+        <div class="controls">
+            <button onclick="saveProject()">Save Project</button>
+            <button onclick="loadProject()">Load Saved Project</button>
+            <button onclick="exportProject()">Export SMW Track</button>
+            <button onclick="exportCSV()">Export CSV</button>
+            <button onclick="document.getElementById('trackInput').click()">
+                Import SMW Track
+            </button>
+            <input id="trackInput" type="file"
+                   accept=".smwtrack,.json" hidden>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="panel">
+            <h3>Video Preview</h3>
+
+            <div id="studioVideoMount">
+                <video id="player" controls playsinline></video>
+            </div>
+
+            <div class="controls">
+                <button onclick="seekBy(-5)">-5 seconds</button>
+                <button onclick="seekBy(5)">+5 seconds</button>
+                <button onclick="setCueStart()">Use Current Time</button>
+            </div>
+
+            <p id="timeDisplay">00:00 / 00:00</p>
+        </div>
+
+        <div class="panel">
+            <h3>Virtual Motion Simulator</h3>
+
+            <div class="seat-stage">
+                <div id="virtualSeat" class="virtual-seat">
+                    <div class="seat-back"></div>
+                    <div class="seat-base"></div>
+                </div>
+            </div>
+
+            <p id="motionReadout">
+                Pitch: 0 | Roll: 0 | Vibration: 0
+            </p>
+
+            <label>Virtual vibration visualization</label>
+            <div class="meter">
+                <div id="vibrationMeter"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3>AutoCue 2.0 — Audio Analysis Preview</h3>
+
+        <p class="small">
+            Generates experimental virtual motion suggestions from
+            audio energy. Quiet audio stops new cue generation.
+            Audio analysis does not determine actual camera movement.
+        </p>
+
+        <div class="grid">
+            <div>
+                <label for="silenceThreshold">
+                    Quiet-scene threshold:
+                    <span id="thresholdValue">12</span>%
+                </label>
+
+                <input id="silenceThreshold" type="range"
+                       min="2" max="60" value="12">
+            </div>
+
+            <div>
+                <label for="autoSensitivity">
+                    AutoCue sensitivity:
+                    <span id="sensitivityValue">50</span>%
+                </label>
+
+                <input id="autoSensitivity" type="range"
+                       min="0" max="100" value="50">
+            </div>
+        </div>
+
+        <label>Current audio energy</label>
+        <div class="meter">
+            <div id="audioMeter"></div>
+        </div>
+
+        <div class="controls">
+            <button class="primary" onclick="startAutoCue()">
+                Start AutoCue
+            </button>
+            <button onclick="stopAutoCue()">Stop AutoCue</button>
+            <button onclick="removeAutoCues()">Remove AutoCue Cues</button>
+        </div>
+
+        <p id="autoStatus" role="status">AutoCue is inactive.</p>
+    </div>
+
+    <div class="panel">
+        <h3>Motion Cue Editor</h3>
+
+        <div class="grid">
+            <div>
+                <label for="cueName">Cue name</label>
+                <input id="cueName" type="text" value="New Motion Cue">
+            </div>
+
+            <div>
+                <label for="cueStart">Start time (seconds)</label>
+                <input id="cueStart" type="number"
+                       min="0" step="0.1" value="0">
+            </div>
+
+            <div>
+                <label for="cueDuration">Duration (seconds)</label>
+                <input id="cueDuration" type="number"
+                       min="0.1" step="0.1" value="1">
+            </div>
+
+            <div>
+                <label for="cuePitch">Virtual pitch</label>
+                <input id="cuePitch" type="number"
+                       min="-15" max="15" value="0">
+            </div>
+
+            <div>
+                <label for="cueRoll">Virtual roll</label>
+                <input id="cueRoll" type="number"
+                       min="-15" max="15" value="0">
+            </div>
+
+            <div>
+                <label for="cueVibration">Virtual vibration (%)</label>
+                <input id="cueVibration" type="number"
+                       min="0" max="100" value="0">
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="primary" onclick="addCue()">Add Cue</button>
+            <button onclick="updateCue()">Update Selected Cue</button>
+            <button onclick="duplicateCue()">Duplicate</button>
+            <button onclick="splitCue()">Split at Playhead</button>
+            <button onclick="deleteCue()" class="danger">Delete</button>
+            <button onclick="undo()">Undo</button>
+            <button onclick="redo()">Redo</button>
+        </div>
+
+        <h4>Virtual Motion Presets</h4>
+
+        <div class="controls">
+            <button onclick="preset('gentle')">Gentle Cinema</button>
+            <button onclick="preset('flight')">Flight</button>
+            <button onclick="preset('water')">Water Adventure</button>
+            <button onclick="preset('space')">Space Adventure</button>
+            <button onclick="preset('coaster')">Coaster</button>
+            <button onclick="preset('neutral')">Neutral</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3>Multi-Track Timeline</h3>
+
+        <label for="timelineZoom">Timeline zoom</label>
+        <input id="timelineZoom" type="range"
+               min="1" max="10" step="1" value="1">
+
+        <p class="small">
+            Select a cue to edit it. Drag a cue block to change
+            its start time. Use the duration field to resize it.
+        </p>
+
+        <div id="timeline" class="timeline">
+            <div class="track" id="pitchTrack">
+                <span class="track-label">PITCH</span>
+            </div>
+            <div class="track" id="rollTrack">
+                <span class="track-label">ROLL</span>
+            </div>
+            <div class="track" id="vibrationTrack">
+                <span class="track-label">VIBRATION</span>
+            </div>
+            <div id="playhead"></div>
+        </div>
+
+        <div class="controls">
+            <button onclick="addBookmark()">Add Bookmark</button>
+            <button onclick="clearBookmarks()">Clear Bookmarks</button>
+        </div>
+
+        <div id="bookmarkList" class="controls"></div>
+    </div>
+
+    <div class="panel">
+        <h3>Motion Cue Library</h3>
+
+        <input id="cueSearch" type="text"
+               placeholder="Search motion cues">
+
+        <p id="cueCount">0 cues</p>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Start</th>
+                        <th>Duration</th>
+                        <th>Pitch</th>
+                        <th>Roll</th>
+                        <th>Vibration</th>
+                        <th>Type</th>
+                        <th>Edit</th>
+                    </tr>
+                </thead>
+                <tbody id="cueTable"></tbody>
+            </table>
+        </div>
+    </div>
+
+</section>
+
+<section id="cinema" class="page">
+
+    <div class="panel">
+        <h2>SMW Virtual Motion Auditorium</h2>
+
+        <p>
+            Watch your imported video inside a simulated cinema
+            with synchronized animated seats.
+        </p>
+
+        <div class="controls">
+            <button onclick="document.getElementById('videoInput').click()">
+                Import Movie
+            </button>
+            <button onclick="cinemaFullscreen()">Fullscreen</button>
+            <button onclick="toggleCinemaLights()">Toggle Lights</button>
+        </div>
+
+        <div class="grid">
+            <div>
+                <label for="cinemaRatio">Screen aspect ratio</label>
+                <select id="cinemaRatio">
+                    <option value="auto">Original Aspect Ratio</option>
+                    <option value="1.33">1.33:1</option>
+                    <option value="1.43">1.43:1</option>
+                    <option value="1.78">1.78:1</option>
+                    <option value="1.85">1.85:1</option>
+                    <option value="1.90">1.90:1</option>
+                    <option value="2.39">2.39:1</option>
+                    <option value="2.55">2.55:1</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="auditoriumSize">Auditorium size</label>
+                <select id="auditoriumSize">
+                    <option value="3">Private Cinema — 24 seats</option>
+                    <option value="5">Standard Cinema — 40 seats</option>
+                    <option value="8">Grand Cinema — 64 seats</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="seatColor">Seat appearance</label>
+                <select id="seatColor">
+                    <option value="#a83244">Classic Red</option>
+                    <option value="#245d9c">Ocean Blue</option>
+                    <option value="#393939">Premium Black</option>
+                    <option value="#28704d">Christmas Green</option>
+                </select>
+            </div>
+        </div>
+
+        <p id="selectedSeat">Selected seat: A1</p>
+
+        <div id="auditorium" class="auditorium">
+            <div id="cinemaVideoMount" class="cinema-screen"></div>
+            <div id="cinemaSeats" class="cinema-seats"></div>
+        </div>
+    </div>
+
+</section>
+
+<section id="arcade" class="page">
+
+    <div class="panel">
+        <h2>SMW Virtual Arcade</h2>
+        <p>7 game environments. 56 procedural rides. Unlimited admission.</p>
+
+        <div id="arcadeGames" class="grid"></div>
+    </div>
+
+    <div id="ridePanel" class="panel" hidden>
+        <h2 id="rideGameTitle"></h2>
+        <div id="rideList" class="ride-list"></div>
+    </div>
+
+    <div id="arcadePlayer" class="panel" hidden>
+        <h2 id="activeRideTitle">Virtual Ride</h2>
+
+        <canvas id="arcadeCanvas" width="960" height="540"></canvas>
+
+        <div class="controls">
+            <button onclick="steer(-1)">← Left</button>
+            <button onclick="steer(1)">Right →</button>
+            <button onclick="toggleRidePause()">Pause / Resume</button>
+            <button onclick="restartRide()">Restart Ride</button>
+            <button onclick="arcadeFullscreen()">Fullscreen</button>
+            <button onclick="exitRide()">Exit Ride</button>
+        </div>
+
+        <p id="rideStats"></p>
+
+        <label>
+            <input id="cinematicRide" type="checkbox" checked>
+            Cinematic ride mode
+        </label>
+
+        <label>
+            <input id="arcadeMotion" type="checkbox" checked>
+            Virtual camera motion
+        </label>
+
+        <p class="small">
+            These are procedural virtual ride demonstrations.
+            Interactive mode uses the arrow keys or touch buttons.
+            No physical simulator is connected.
+        </p>
+    </div>
+
+    <div class="panel">
+        <h3>Arcade Statistics</h3>
+        <p id="completedRides">0 of 56 rides completed</p>
+        <p id="arcadeAchievements"></p>
+        <button onclick="randomRide()">Random Ride</button>
+    </div>
+
+</section>
+
+<section id="hardware" class="page">
+
+    <div class="panel">
+        <h2>Physical Motion Rig Integration</h2>
+
+        <h3 class="gold">Planned — Not Connected</h3>
+
+        <p>
+            Physical motion rig compatibility is part of the
+            SMW 2.0 development roadmap.
+        </p>
+
+        <p>
+            This browser prototype does not connect to motors,
+            actuators, physical vibration devices or environmental
+            effect equipment.
+        </p>
+
+        <div class="grid">
+            <div class="stat">
+                <strong>0</strong>
+                Validated physical integrations
+            </div>
+
+            <div class="stat">
+                <strong>Virtual</strong>
+                Current playback mode
+            </div>
+        </div>
+
+        <h3>Integration Development Requirements</h3>
+
+        <p>
+            Manufacturer-approved interfaces, qualified adult
+            engineering assistance and independent safety validation
+            are required before physical playback can be enabled.
+        </p>
+
+        <button disabled>Connect Physical Motion Rig</button>
+
+        <button onclick="showPage('studio')">
+            Use Virtual Motion Simulator
+        </button>
+    </div>
+
+</section>
+
+<section id="christmas" class="page">
+
+    <div class="panel">
+        <h2>🎄 SMW Christmas Celebration</h2>
+        <h3>12 Days of Christmas</h3>
+
+        <p>
+            December 1–12, 2026.
+            Every available feature is completely free.
+        </p>
+
+        <div id="christmasGifts" class="gift-grid"></div>
+
+        <div class="controls">
+            <button class="primary" onclick="unlockChristmas()">
+                Open All My Christmas Presents — FREE
+            </button>
+
+            <button onclick="toggleChristmasTheme()">
+                Toggle Christmas Theme
+            </button>
+
+            <button onclick="toggleSnow()">
+                Toggle Snowfall
+            </button>
+        </div>
+
+        <p id="christmasStatus"></p>
+
+        <p class="small">
+            The calendar reveals available demonstration features.
+            It does not install unfinished roadmap functionality.
+            All implemented tools remain accessible for free.
+        </p>
+
+        <h3>
+            Merry Christmas, Happy Holidays,
+            and a Happy New Year!
+        </h3>
+    </div>
+
+</section>
+
+<section id="settings" class="page">
+
+    <div class="panel">
+        <h2>Settings and Accessibility</h2>
+
+        <label>
+            <input id="highContrast" type="checkbox">
+            High contrast
+        </label>
+
+        <label>
+            <input id="largeText" type="checkbox">
+            Larger interface text
+        </label>
+
+        <label>
+            <input id="reducedMotion" type="checkbox">
+            Reduced visual motion
+        </label>
+
+        <label>
+            <input id="autosave" type="checkbox" checked>
+            Automatically save project metadata and cues
+        </label>
+
+        <label for="visualIntensity">
+            Virtual motion visualization intensity
+        </label>
+
+        <input id="visualIntensity" type="range"
+               min="0" max="100" value="50">
+
+        <div class="controls">
+            <button onclick="saveSettings()">Save Settings</button>
+            <button onclick="resetSettings()">Reset Settings</button>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h3>About Sammy Motion Works</h3>
+        <p>Version 2.0 — Development Preview</p>
+        <p>Developer: samsan123</p>
+        <p>Accessible Universal Platform by Sammy Motion Works</p>
+        <p>No subscriptions, payments or premium memberships.</p>
+        <p>
+            Videos remain local to your browser.
+            Saved project data does not include the video itself.
+        </p>
+    </div>
+
+</section>
+
+</main>
+
+<div id="snow"></div>
+<div id="notification" role="status" aria-live="polite"></div>
+
+<footer>
+    <strong>Sammy Motion Works</strong>
+    <p>The future of motion belongs to everyone.</p>
+    <p>Developed by samsan123</p>
+</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const clamp = (value, min, max) =>
+    Math.max(min, Math.min(max, value));
+
+const number = (value, fallback = 0) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : fallback;
+};
+
+const player = $("player");
+
+let cues = [];
+let bookmarks = [];
+let selectedCue = null;
+let undoStack = [];
+let redoStack = [];
+let videoURL = null;
+let notificationTimer = null;
+let renderPending = false;
+let activePage = "home";
+
+let audioContext = null;
+let analyser = null;
+let audioSource = null;
+let audioData = null;
+
+let autoRunning = false;
+let autoEnergy = 0;
+let lastAutoTime = -Infinity;
+let quietSince = null;
+
+let snowEnabled = false;
+let christmasUnlocked = false;
+let cinemaLights = false;
+
+let displayedMotion = {
+    pitch: 0,
+    roll: 0,
+    vibration: 0
+};
+
+function notify(message) {
+    $("notification").textContent = message;
+    $("notification").style.display = "block";
+
+    clearTimeout(notificationTimer);
+
+    notificationTimer = setTimeout(() => {
+        $("notification").style.display = "none";
+    }, 3500);
+}
+
+function readStorage(key, fallback) {
+    try {
+        const value = localStorage.getItem(key);
+        return value ? JSON.parse(value) : fallback;
+    } catch {
+        return fallback;
+    }
+}
+
+function writeStorage(key, value) {
+    try {
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
+    } catch {
+        notify("Browser storage is unavailable or full.");
+        return false;
+    }
+}
+
+function showPage(name) {
+    if (activePage === "arcade" && name !== "arcade") {
+        rideRunning = false;
+    }
+
+    activePage = name;
+
+    document.querySelectorAll(".page").forEach(page => {
+        page.classList.toggle("active", page.id === name);
+    });
+
+    if (name === "cinema") {
+        $("cinemaVideoMount").appendChild(player);
+        updateCinemaRatio();
+    } else {
+        $("studioVideoMount").appendChild(player);
+    }
+
+    if (name !== "studio" && name !== "cinema") {
+        player.pause();
+    }
+
+    window.scrollTo(0, 0);
+}
+
+function makeID() {
+    return globalThis.crypto?.randomUUID?.() ||
+        Date.now().toString(36) +
+        Math.random().toString(36).slice(2);
+}
+
+function formatTime(seconds) {
+    seconds = Math.max(0, number(seconds));
+
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+
+    return String(m).padStart(2, "0") + ":" +
+           String(s).padStart(2, "0");
+}
+
+$("videoInput").addEventListener("change", event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    player.pause();
+    stopAutoCue();
+
+    if (videoURL) URL.revokeObjectURL(videoURL);
+
+    videoURL = URL.createObjectURL(file);
+    player.src = videoURL;
+    player.load();
+
+    notify("Video imported. Existing motion cues preserved.");
+});
+
+player.addEventListener("loadedmetadata", () => {
+    renderTimeline();
+    updateCinemaRatio();
+});
+
+player.addEventListener("error", () => {
+    notify("This video format could not be played.");
+});
+
+player.addEventListener("seeking", () => {
+    lastAutoTime = -Infinity;
+    autoEnergy = 0;
+    quietSince = null;
+});
+
+function seekBy(seconds) {
+    if (!Number.isFinite(player.duration)) return;
+
+    player.currentTime = clamp(
+        player.currentTime + seconds,
+        0,
+        player.duration
+    );
+}
+
+function setCueStart() {
+    $("cueStart").value = player.currentTime.toFixed(2);
+}
+
+function normalizeCue(raw) {
+    if (!raw || typeof raw !== "object") return null;
+
+    const start = clamp(number(raw.start), 0, 86400);
+    const duration = clamp(number(raw.duration, 1), 0.05, 3600);
+
+    return {
+        id: typeof raw.id === "string" ? raw.id : makeID(),
+        name: String(raw.name || "Motion Cue").slice(0, 100),
+        start,
+        duration,
+        pitch: clamp(number(raw.pitch), -15, 15),
+        roll: clamp(number(raw.roll), -15, 15),
+        vibration: clamp(number(raw.vibration), 0, 100),
+        auto: Boolean(raw.auto)
+    };
+}
+
+function snapshot() {
+    return JSON.stringify({ cues, bookmarks });
+}
+
+function rememberHistory() {
+    undoStack.push(snapshot());
+
+    if (undoStack.length > 50) {
+        undoStack.shift();
+    }
+
+    redoStack = [];
+}
+
+function restoreSnapshot(value) {
+    const data = JSON.parse(value);
+
+    cues = data.cues;
+    bookmarks = data.bookmarks;
+    selectedCue = null;
+
+    renderAll();
+}
+
+function undo() {
+    if (!undoStack.length) return notify("Nothing to undo.");
+
+    stopAutoCue();
+
+    redoStack.push(snapshot());
+    restoreSnapshot(undoStack.pop());
+
+    notify("Change undone.");
+}
+
+function redo() {
+    if (!redoStack.length) return notify("Nothing to redo.");
+
+    stopAutoCue();
+
+    undoStack.push(snapshot());
+    restoreSnapshot(redoStack.pop());
+
+    notify("Change restored.");
+}
+
+function readCueForm() {
+    return normalizeCue({
+        id: makeID(),
+        name: $("cueName").value,
+        start: $("cueStart").value,
+        duration: $("cueDuration").value,
+        pitch: $("cuePitch").value,
+        roll: $("cueRoll").value,
+        vibration: $("cueVibration").value,
+        auto: false
+    });
+}
+
+function addCue() {
+    rememberHistory();
+
+    const cue = readCueForm();
+
+    cues.push(cue);
+    selectedCue = cue.id;
+
+    renderAll();
+    notify("Motion cue added.");
+}
+
+function selectCue(id) {
+    const cue = cues.find(c => c.id === id);
+
+    if (!cue) return;
+
+    selectedCue = id;
+
+    $("cueName").value = cue.name;
+    $("cueStart").value = cue.start.toFixed(2);
+    $("cueDuration").value = cue.duration.toFixed(2);
+    $("cuePitch").value = cue.pitch;
+    $("cueRoll").value = cue.roll;
+    $("cueVibration").value = cue.vibration;
+
+    renderTimeline();
+}
+
+function updateCue() {
+    const index = cues.findIndex(c => c.id === selectedCue);
+
+    if (index < 0) return notify("Select a cue first.");
+
+    rememberHistory();
+
+    cues[index] = {
+        ...readCueForm(),
+        id: selectedCue,
+        auto: cues[index].auto
+    };
+
+    renderAll();
+    notify("Cue updated.");
+}
+
+function deleteCue() {
+    if (!selectedCue) return notify("Select a cue first.");
+
+    rememberHistory();
+
+    cues = cues.filter(c => c.id !== selectedCue);
+    selectedCue = null;
+
+    renderAll();
+    notify("Cue deleted.");
+}
+
+function duplicateCue() {
+    const cue = cues.find(c => c.id === selectedCue);
+
+    if (!cue) return notify("Select a cue first.");
+
+    rememberHistory();
+
+    const copy = {
+        ...cue,
+        id: makeID(),
+        name: cue.name + " Copy",
+        start: cue.start + cue.duration
+    };
+
+    cues.push(copy);
+    selectCue(copy.id);
+    renderAll();
+}
+
+function splitCue() {
+    const cue = cues.find(c => c.id === selectedCue);
+
+    if (!cue) return notify("Select a cue first.");
+
+    const time = player.currentTime;
+    const end = cue.start + cue.duration;
+
+    if (time <= cue.start + .05 || time >= end - .05) {
+        return notify("Move the playhead inside the selected cue.");
+    }
+
+    rememberHistory();
+
+    const second = {
+        ...cue,
+        id: makeID(),
+        name: cue.name + " Part 2",
+        start: time,
+        duration: end - time
+    };
+
+    cue.duration = time - cue.start;
+    cues.push(second);
+
+    selectCue(second.id);
+    renderAll();
+}
+
+function preset(type) {
+    const presets = {
+        gentle: [1, 1, 5],
+        flight: [4, 3, 10],
+        water: [2, 4, 8],
+        space: [5, 3, 15],
+        coaster: [6, 5, 20],
+        neutral: [0, 0, 0]
+    };
+
+    const values = presets[type];
+
+    $("cueName").value = type + " preset";
+    $("cuePitch").value = values[0];
+    $("cueRoll").value = values[1];
+    $("cueVibration").value = values[2];
+
+    setCueStart();
+}
+
+function totalDuration() {
+    let duration = Number.isFinite(player.duration)
+        ? player.duration
+        : 60;
+
+    for (const cue of cues) {
+        duration = Math.max(duration, cue.start + cue.duration);
+    }
+
+    return Math.max(1, duration);
+}
+
+function timelineWindow() {
+    const zoom = number($("timelineZoom").value, 1);
+    const duration = totalDuration() / zoom;
+
+    const start = clamp(
+        player.currentTime - duration / 2,
+        0,
+        Math.max(0, totalDuration() - duration)
+    );
+
+    return { start, duration };
+}
+
+function renderTimeline() {
+    const windowData = timelineWindow();
+
+    const tracks = [
+        ["pitchTrack", "pitch"],
+        ["rollTrack", "roll"],
+        ["vibrationTrack", "vibration"]
+    ];
+
+    for (const [trackID, property] of tracks) {
+        const track = $(trackID);
+
+        track.querySelectorAll(".cue-block").forEach(el => el.remove());
+
+        for (const cue of cues) {
+            if (!cue[property]) continue;
+
+            const end = cue.start + cue.duration;
+
+            if (
+                end < windowData.start ||
+                cue.start > windowData.start + windowData.duration
+            ) continue;
+
+            const block = document.createElement("div");
+
+            block.className = "cue-block" +
+                (cue.auto ? " auto" : "") +
+                (cue.id === selectedCue ? " selected" : "");
+
+            const left = Math.max(
+                0,
+                (cue.start - windowData.start) /
+                windowData.duration * 100
+            );
+
+            const right = Math.min(
+                100,
+                (end - windowData.start) /
+                windowData.duration * 100
+            );
+
+            block.style.left = left + "%";
+            block.style.width = Math.max(.3, right - left) + "%";
+            block.textContent = cue.name;
+            block.title = cue.name + " — " + cue.start.toFixed(2) + "s";
+
+            block.addEventListener("pointerdown", event => {
+                event.stopPropagation();
+
+                const originalX = event.clientX;
+                const originalStart = cue.start;
+                const width = track.getBoundingClientRect().width;
+
+                let moved = false;
+
+                block.setPointerCapture(event.pointerId);
+
+                const move = e => {
+                    const delta = e.clientX - originalX;
+
+                    if (Math.abs(delta) > 4 && !moved) {
+                        rememberHistory();
+                        moved = true;
+                    }
+
+                    if (!moved) return;
+
+                    cue.start = Math.max(
+                        0,
+                        originalStart +
+                        delta / width * windowData.duration
+                    );
+
+                    block.style.left =
+                        (cue.start - windowData.start) /
+                        windowData.duration * 100 + "%";
+                };
+
+                const finish = () => {
+                    block.removeEventListener("pointermove", move);
+                    block.removeEventListener("pointerup", finish);
+                    block.removeEventListener("pointercancel", finish);
+
+                    selectCue(cue.id);
+                    renderAll();
+                };
+
+                block.addEventListener("pointermove", move);
+                block.addEventListener("pointerup", finish);
+                block.addEventListener("pointercancel", finish);
+            });
+
+            track.appendChild(block);
+        }
+    }
+
+    updatePlayhead();
+}
+
+function updatePlayhead() {
+    const windowData = timelineWindow();
+
+    const position = (
+        player.currentTime - windowData.start
+    ) / windowData.duration * 100;
+
+    $("playhead").style.left = clamp(position, 0, 100) + "%";
+}
+
+$("timeline").addEventListener("pointerdown", event => {
+    if (!Number.isFinite(player.duration)) return;
+
+    const rect = $("timeline").getBoundingClientRect();
+    const fraction = clamp(
+        (event.clientX - rect.left) / rect.width,
+        0,
+        1
+    );
+
+    const windowData = timelineWindow();
+
+    player.currentTime = clamp(
+        windowData.start + fraction * windowData.duration,
+        0,
+        player.duration
+    );
+});
+
+$("timelineZoom").addEventListener("input", renderTimeline);
+
+function renderCueTable() {
+    const tbody = $("cueTable");
+    const query = $("cueSearch").value.toLowerCase();
+
+    tbody.replaceChildren();
+
+    const sorted = [...cues]
+        .filter(c => c.name.toLowerCase().includes(query))
+        .sort((a, b) => a.start - b.start);
+
+    for (const cue of sorted.slice(0, 1000)) {
+        const row = document.createElement("tr");
+
+        const values = [
+            cue.name,
+            cue.start.toFixed(2),
+            cue.duration.toFixed(2),
+            cue.pitch.toFixed(1),
+            cue.roll.toFixed(1),
+            cue.vibration.toFixed(1),
+            cue.auto ? "AutoCue" : "Manual"
+        ];
+
+        for (const value of values) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        }
+
+        const cell = document.createElement("td");
+        const button = document.createElement("button");
+
+        button.textContent = "Select";
+        button.onclick = () => selectCue(cue.id);
+
+        cell.appendChild(button);
+        row.appendChild(cell);
+        tbody.appendChild(row);
+    }
+
+    $("cueCount").textContent =
+        cues.length + " total cues — " +
+        sorted.length + " matching search" +
+        (sorted.length > 1000 ? " (first 1,000 displayed)" : "");
+}
+
+$("cueSearch").addEventListener("input", renderCueTable);
+
+function renderAll() {
+    renderTimeline();
+    renderCueTable();
+    renderBookmarks();
+}
+
+function scheduleRender() {
+    if (renderPending) return;
+
+    renderPending = true;
+
+    setTimeout(() => {
+        renderPending = false;
+        renderAll();
+    }, 500);
+}
+
+function addBookmark() {
+    rememberHistory();
+
+    bookmarks.push(player.currentTime);
+    bookmarks.sort((a, b) => a - b);
+
+    renderBookmarks();
+}
+
+function clearBookmarks() {
+    rememberHistory();
+    bookmarks = [];
+    renderBookmarks();
+}
+
+function renderBookmarks() {
+    $("bookmarkList").replaceChildren();
+
+    for (const time of bookmarks) {
+        const button = document.createElement("button");
+
+        button.textContent = formatTime(time);
+        button.onclick = () => {
+            if (Number.isFinite(player.duration)) {
+                player.currentTime = clamp(time, 0, player.duration);
+            }
+        };
+
+        $("bookmarkList").appendChild(button);
+    }
+}
+
+async function initializeAudio() {
+    if (!audioContext) {
+        const AudioClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioClass) {
+            throw new Error("Web Audio is not supported.");
+        }
+
+        audioContext = new AudioClass();
+        analyser = audioContext.createAnalyser();
+
+        analyser.fftSize = 2048;
+        analyser.smoothingTimeConstant = 0;
+
+        audioSource = audioContext.createMediaElementSource(player);
+        audioSource.connect(analyser);
+        analyser.connect(audioContext.destination);
+
+        audioData = new Float32Array(analyser.fftSize);
+    }
+
+    await audioContext.resume();
+}
+
+async function startAutoCue() {
+    if (autoRunning) return;
+
+    if (!player.src) {
+        return notify("Import a video before starting AutoCue.");
+    }
+
+    try {
+        await initializeAudio();
+
+        rememberHistory();
+
+        autoRunning = true;
+        autoEnergy = 0;
+        quietSince = null;
+        lastAutoTime = -Infinity;
+
+        $("autoStatus").textContent =
+            "AutoCue is analyzing audio during playback.";
+
+        await player.play();
+    } catch (error) {
+        autoRunning = false;
+
+        $("autoStatus").textContent =
+            "AutoCue unavailable: " + error.message;
+    }
+}
+
+function stopAutoCue() {
+    autoRunning = false;
+    autoEnergy = 0;
+    quietSince = null;
+
+    $("audioMeter").style.width = "0%";
+    $("autoStatus").textContent = "AutoCue is inactive.";
+}
+
+function removeAutoCues() {
+    stopAutoCue();
+    rememberHistory();
+
+    cues = cues.filter(cue => !cue.auto);
+
+    if (!cues.some(c => c.id === selectedCue)) {
+        selectedCue = null;
+    }
+
+    renderAll();
+    notify("Automatic cues removed. Manual cues preserved.");
+}
+
+$("silenceThreshold").addEventListener("input", () => {
+    $("thresholdValue").textContent = $("silenceThreshold").value;
+});
+
+$("autoSensitivity").addEventListener("input", () => {
+    $("sensitivityValue").textContent = $("autoSensitivity").value;
+});
+
+function analyzeAudio() {
+    if (
+        !autoRunning ||
+        !analyser ||
+        player.paused ||
+        player.ended ||
+        player.seeking
+    ) return;
+
+    analyser.getFloatTimeDomainData(audioData);
+
+    let sum = 0;
+
+    for (const sample of audioData) {
+        sum += sample * sample;
+    }
+
+    const rms = Math.sqrt(sum / audioData.length);
+
+    const threshold =
+        number($("silenceThreshold").value) / 100;
+
+    const sensitivity =
+        number($("autoSensitivity").value) / 100;
+
+    const time = player.currentTime;
+
+    autoEnergy = autoEnergy * .65 + rms * .35;
+
+    $("audioMeter").style.width =
+        clamp(rms * 300, 0, 100) + "%";
+
+    if (rms < threshold) {
+        if (quietSince === null) quietSince = time;
+
+        $("autoStatus").textContent =
+            "Quiet scene detected — no new automatic cues.";
+
+        let changed = false;
+
+        for (const cue of cues) {
+            if (
+                cue.auto &&
+                cue.start < time &&
+                cue.start + cue.duration > time
+            ) {
+                cue.duration = Math.max(.05, time - cue.start);
+                changed = true;
+            }
+        }
+
+        if (changed) scheduleRender();
+
+        return;
+    }
+
+    quietSince = null;
+
+    if (time - lastAutoTime < .25) return;
+
+    const strength = clamp(
+        (autoEnergy - threshold) /
+        Math.max(.01, 1 - threshold),
+        0,
+        1
+    ) * sensitivity;
+
+    if (strength < .01) return;
+
+    const alreadyGenerated = cues.some(c =>
+        c.auto && Math.abs(c.start - time) < .12
+    );
+
+    if (alreadyGenerated) {
+        lastAutoTime = time;
+        return;
+    }
+
+    if (cues.length >= 20000) {
+        stopAutoCue();
+        notify("Project cue limit reached.");
+        return;
+    }
+
+    cues.push(normalizeCue({
+        name: "Audio Motion Suggestion",
+        start: time,
+        duration: .25,
+        pitch: Math.sin(time * 2) * strength * 6,
+        roll: Math.cos(time * 1.5) * strength * 4,
+        vibration: strength * 60,
+        auto: true
+    }));
+
+    lastAutoTime = time;
+
+    $("autoStatus").textContent =
+        "Active audio — generating virtual suggestions.";
+
+    scheduleRender();
+}
+
+function motionAt(time) {
+    let pitch = 0;
+    let roll = 0;
+    let vibration = 0;
+
+    for (const cue of cues) {
+        if (time < cue.start || time >= cue.start + cue.duration) {
+            continue;
+        }
+
+        if (
+            cue.auto &&
+            autoRunning &&
+            quietSince !== null
+        ) continue;
+
+        const elapsed = time - cue.start;
+        const remaining = cue.duration - elapsed;
+
+        const envelope = clamp(
+            Math.min(elapsed / .1, remaining / .1),
+            0,
+            1
+        );
+
+        pitch += cue.pitch * envelope;
+        roll += cue.roll * envelope;
+
+        vibration = Math.max(
+            vibration,
+            cue.vibration * envelope
+        );
+    }
+
+    return {
+        pitch: clamp(pitch, -15, 15),
+        roll: clamp(roll, -15, 15),
+        vibration: clamp(vibration, 0, 100)
+    };
+}
+
+function updateVirtualMotion() {
+    const target = player.paused || player.ended
+        ? { pitch: 0, roll: 0, vibration: 0 }
+        : motionAt(player.currentTime);
+
+    const intensity =
+        number($("visualIntensity").value) / 100;
+
+    const reduced = $("reducedMotion").checked;
+
+    for (const key of Object.keys(displayedMotion)) {
+        displayedMotion[key] +=
+            (target[key] - displayedMotion[key]) * .15;
+    }
+
+    const pitch = reduced ? 0 : displayedMotion.pitch * intensity;
+    const roll = reduced ? 0 : displayedMotion.roll * intensity;
+
+    const transform =
+        `rotateX(${pitch}deg) rotateZ(${roll}deg)`;
+
+    $("virtualSeat").style.transform = transform;
+
+    $("motionReadout").textContent =
+        "Pitch: " + pitch.toFixed(1) +
+        " | Roll: " + roll.toFixed(1) +
+        " | Vibration: " + displayedMotion.vibration.toFixed(1);
+
+    $("vibrationMeter").style.width =
+        displayedMotion.vibration + "%";
+
+    if (activePage === "cinema") {
+        document.querySelectorAll(".cinema-seat").forEach(seat => {
+            seat.style.transform = transform;
+        });
+    }
+
+    $("timeDisplay").textContent =
+        formatTime(player.currentTime) +
+        " / " + formatTime(player.duration);
+
+    updatePlayhead();
+}
+
+function projectData() {
+    return {
+        format: "SMW",
+        version: "2.0-preview",
+        name: $("projectName").value,
+        type: $("projectType").value,
+        savedAt: new Date().toISOString(),
+        cues,
+        bookmarks
+    };
+}
+
+function saveProject(silent = false) {
+    if (writeStorage("smw-project", projectData()) && !silent) {
+        notify("Project metadata and motion cues saved.");
+    }
+}
+
+function applyProject(data) {
+    if (!data || !Array.isArray(data.cues)) {
+        throw new Error("Invalid SMW project.");
+    }
+
+    if (data.cues.length > 20000) {
+        throw new Error("Project contains too many cues.");
+    }
+
+    stopAutoCue();
+    rememberHistory();
+
+    cues = data.cues
+        .map(normalizeCue)
+        .filter(Boolean)
+        .map(cue => ({ ...cue, id: makeID() }));
+
+    bookmarks = Array.isArray(data.bookmarks)
+        ? data.bookmarks
+            .slice(0, 1000)
+            .map(v => clamp(number(v), 0, 86400))
+        : [];
+
+    $("projectName").value =
+        String(data.name || "Imported Project").slice(0, 150);
+
+    const type = String(data.type || "Movie");
+
+    $("projectType").value =
+        ["Movie", "Series", "Video", "Virtual Ride"].includes(type)
+        ? type
+        : "Movie";
+
+    selectedCue = null;
+
+    renderAll();
+}
+
+function loadProject() {
+    const data = readStorage("smw-project", null);
+
+    if (!data) return notify("No saved project found.");
+
+    try {
+        applyProject(data);
+        notify("Project loaded. Import its video separately.");
+    } catch (error) {
+        notify(error.message);
+    }
+}
+
+function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = filename;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function safeFilename(name) {
+    return name.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80)
+        || "SMW_Project";
+}
+
+function exportProject() {
+    downloadFile(
+        safeFilename($("projectName").value) + ".smwtrack",
+        JSON.stringify(projectData(), null, 2),
+        "application/json"
+    );
+}
+
+function csvCell(value) {
+    let text = String(value);
+
+    if (/^[=+@\-\t\r]/.test(text)) {
+        text = "'" + text;
+    }
+
+    return '"' + text.replace(/"/g, '""') + '"';
+}
+
+function exportCSV() {
+    const rows = [
+        ["Name", "Start", "Duration", "Pitch",
+         "Roll", "Vibration", "Automatic"]
+    ];
+
+    for (const cue of cues) {
+        rows.push([
+            cue.name,
+            cue.start,
+            cue.duration,
+            cue.pitch,
+            cue.roll,
+            cue.vibration,
+            cue.auto
+        ]);
+    }
+
+    downloadFile(
+        safeFilename($("projectName").value) + ".csv",
+        rows.map(row => row.map(csvCell).join(",")).join("\n"),
+        "text/csv"
+    );
+}
+
+$("trackInput").addEventListener("change", async event => {
+    const file = event.target.files[0];
+
+    if (!file) return;
+
+    try {
+        if (file.size > 15000000) {
+            throw new Error("Project file is too large.");
+        }
+
+        applyProject(JSON.parse(await file.text()));
+        notify("Motion project imported.");
+    } catch (error) {
+        notify("Import failed: " + error.message);
+    }
+
+    event.target.value = "";
+});
+
+function buildAuditorium() {
+    const container = $("cinemaSeats");
+    const rows = number($("auditoriumSize").value, 3);
+    const color = $("seatColor").value;
+
+    container.replaceChildren();
+
+    for (let row = 0; row < rows; row++) {
+        const rowElement = document.createElement("div");
+        rowElement.className = "seat-row";
+
+        for (let column = 0; column < 8; column++) {
+            const seat = document.createElement("button");
+            const seatName = String.fromCharCode(65 + row) + (column + 1);
+
+            seat.className = "cinema-seat";
+            seat.textContent = seatName;
+            seat.style.background = color;
+            seat.setAttribute("aria-label", "Select seat " + seatName);
+
+            if (row === 0 && column === 0) {
+                seat.classList.add("chosen");
+            }
+
+            seat.onclick = () => {
+                container.querySelectorAll(".cinema-seat").forEach(s => {
+                    s.classList.remove("chosen");
+                });
+
+                seat.classList.add("chosen");
+
+                $("selectedSeat").textContent =
+                    "Selected seat: " + seatName;
+            };
+
+            rowElement.appendChild(seat);
+        }
+
+        container.appendChild(rowElement);
+    }
+
+    $("selectedSeat").textContent = "Selected seat: A1";
+}
+
+function updateCinemaRatio() {
+    let ratio = $("cinemaRatio").value;
+
+    if (ratio === "auto") {
+        ratio = player.videoWidth && player.videoHeight
+            ? player.videoWidth / player.videoHeight
+            : 16 / 9;
+    }
+
+    if (activePage === "cinema") {
+        player.style.aspectRatio = String(ratio);
+        player.style.maxHeight = "none";
+    } else {
+        player.style.aspectRatio = "auto";
+        player.style.maxHeight = "480px";
+    }
+}
+
+$("cinemaRatio").addEventListener("change", updateCinemaRatio);
+$("auditoriumSize").addEventListener("change", buildAuditorium);
+$("seatColor").addEventListener("change", buildAuditorium);
+
+function toggleCinemaLights() {
+    cinemaLights = !cinemaLights;
+
+    $("auditorium").style.background = cinemaLights
+        ? "#354258"
+        : "radial-gradient(ellipse at top, #293447, #03050b 75%)";
+}
+
+async function fullscreen(element) {
+    try {
+        if (document.fullscreenElement) {
+            await document.exitFullscreen();
+        } else if (element.requestFullscreen) {
+            await element.requestFullscreen();
+        } else {
+            notify("Fullscreen is unavailable in this browser.");
+        }
+    } catch {
+        notify("Fullscreen could not be activated.");
+    }
+}
+
+function cinemaFullscreen() {
+    fullscreen($("auditorium"));
+}
+
+function arcadeFullscreen() {
+    fullscreen($("arcadePlayer"));
+}
+
+const games = [
+    {
+        name: "Neon Velocity",
+        icon: "🏎️",
+        theme: "neon",
+        rides: [
+            "Neon City Rush",
+            "Midnight Speedway",
+            "Desert Drift",
+            "Cyber Tunnel",
+            "Mountain Mayhem",
+            "Tokyo Turbo",
+            "Thunder Highway",
+            "Ultimate Velocity"
+        ]
+    },
+    {
+        name: "Dimensional Ascension",
+        icon: "🚀",
+        theme: "space",
+        rides: [
+            "Beyond the Stars",
+            "Cosmic Awakening",
+            "Galaxy Express",
+            "The Wormhole",
+            "Planetary Escape",
+            "Into the Nebula",
+            "The Lost Dimension",
+            "The Grand Finale"
+        ]
+    },
+    {
+        name: "Coaster Universe",
+        icon: "🎢",
+        theme: "coaster",
+        rides: [
+            "Thunder Mountain",
+            "Dragon's Flight",
+            "Crystal Caverns",
+            "Gravity Galaxy",
+            "Volcanic Voyage",
+            "Sky Serpent",
+            "Frozen Summit",
+            "Infinity Coaster"
+        ]
+    },
+    {
+        name: "Rapids Adventure",
+        icon: "🌊",
+        theme: "river",
+        rides: [
+            "Jungle Rapids",
+            "Amazon Expedition",
+            "Waterfall Canyon",
+            "Mystic River",
+            "Pirate's Cove",
+            "Lost Lagoon",
+            "Tropical Escape",
+            "The Great River Adventure"
+        ]
+    },
+    {
+        name: "Skybound",
+        icon: "✈️",
+        theme: "sky",
+        rides: [
+            "Cloud Kingdom",
+            "Alpine Adventure",
+            "Floating Islands",
+            "Sunset Skies",
+            "Arctic Expedition",
+            "Golden Horizons",
+            "Rainbow Valley",
+            "Beyond the Clouds"
+        ]
+    },
+    {
+        name: "Ocean Odyssey",
+        icon: "🐠",
+        theme: "ocean",
+        rides: [
+            "Coral Kingdom",
+            "The Lost Atlantis",
+            "Deep Blue",
+            "Underwater Caverns",
+            "Ocean Giants",
+            "Sunken City",
+            "Bioluminescent Paradise",
+            "Journey to the Ocean Floor"
+        ]
+    },
+    {
+        name: "Christmas Express",
+        icon: "🎄",
+        theme: "christmas",
+        rides: [
+            "Santa's Sleigh Ride",
+            "North Pole Express",
+            "Candy Cane Kingdom",
+            "Gingerbread Village",
+            "Winter Wonderland",
+            "Christmas Tree Forest",
+            "Reindeer Adventure",
+            "The Magic of Christmas"
+        ]
+    }
+];
+
+const canvas = $("arcadeCanvas");
+const ctx = canvas.getContext("2d");
+
+let rideRunning = false;
+let ridePaused = false;
+let rideGame = 0;
+let rideIndex = 0;
+let rideElapsed = 0;
+let rideDuration = 60;
+let rideSteering = 0;
+let rideScore = 0;
+let rideLastFrame = 0;
+let rideObjects = [];
+
+let completed = readStorage("smw-completed-rides", []);
+
+if (!Array.isArray(completed)) completed = [];
+
+completed = [...new Set(completed.filter(
+    id => typeof id === "string" && /^[0-6]-[0-7]$/.test(id)
+))];
+
+function buildArcade() {
+    $("arcadeGames").replaceChildren();
+
+    games.forEach((game, index) => {
+        const card = document.createElement("div");
+        card.className = "arcade-card";
+
+        const icon = document.createElement("div");
+        icon.className = "arcade-icon";
+        icon.textContent = game.icon;
+
+        const title = document.createElement("h3");
+        title.textContent = game.name;
+
+        const description = document.createElement("p");
+        description.textContent = "8 virtual rides — Free";
+
+        const button = document.createElement("button");
+        button.textContent = "Select Ride";
+        button.onclick = () => selectGame(index);
+
+        card.append(icon, title, description, button);
+        $("arcadeGames").appendChild(card);
+    });
+}
+
+function selectGame(index) {
+    $("ridePanel").hidden = false;
+    $("rideGameTitle").textContent = games[index].name;
+    $("rideList").replaceChildren();
+
+    games[index].rides.forEach((ride, rideNumber) => {
+        const button = document.createElement("button");
+
+        button.textContent =
+            (rideNumber + 1) + ". " + ride;
+
+        button.onclick = () => startRide(index, rideNumber);
+
+        $("rideList").appendChild(button);
+    });
+
+    $("ridePanel").scrollIntoView({ block: "start" });
+}
+
+function seededRandom(seed) {
+    let state = seed >>> 0;
+
+    return () => {
+        state = (1664525 * state + 1013904223) >>> 0;
+        return state / 4294967296;
+    };
+}
+
+function startRide(game, ride) {
+    player.pause();
+    stopAutoCue();
+
+    rideGame = game;
+    rideIndex = ride;
+    rideElapsed = 0;
+    rideDuration = 45 + ride * 5;
+    rideSteering = 0;
+    rideScore = 0;
+    ridePaused = false;
+    rideRunning = true;
+    rideLastFrame = performance.now();
+
+    const random = seededRandom(game * 100 + ride + 1);
+
+    rideObjects = Array.from({ length: 100 }, () => ({
+        x: random() * 2 - 1,
+        y: random(),
+        z: random(),
+        size: random() * 4 + 1,
+        collected: false
+    }));
+
+    $("arcadePlayer").hidden = false;
+
+    $("activeRideTitle").textContent =
+        games[game].name + " — " + games[game].rides[ride];
+
+    $("arcadePlayer").scrollIntoView({ block: "start" });
+}
+
+function restartRide() {
+    startRide(rideGame, rideIndex);
+}
+
+function toggleRidePause() {
+    if (!rideRunning) return;
+
+    ridePaused = !ridePaused;
+    rideLastFrame = performance.now();
+}
+
+function exitRide() {
+    rideRunning = false;
+    $("arcadePlayer").hidden = true;
+}
+
+function steer(direction) {
+    if (!rideRunning || $("cinematicRide").checked) return;
+
+    rideSteering = clamp(rideSteering + direction * .15, -1, 1);
+}
+
+document.addEventListener("keydown", event => {
+    if (
+        activePage !== "arcade" ||
+        !rideRunning ||
+        /INPUT|SELECT|TEXTAREA/.test(event.target.tagName)
+    ) return;
+
+    if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        steer(-1);
+    }
+
+    if (event.key === "ArrowRight") {
+        event.preventDefault();
+        steer(1);
+    }
+});
+
+const palettes = {
+    neon: ["#080b27", "#47236b", "#25d8ff", "#ff35c9"],
+    space: ["#030517", "#2a155c", "#9d78ff", "#d8f6ff"],
+    coaster: ["#739ac5", "#243f3c", "#edb66d", "#734732"],
+    river: ["#7cb3aa", "#184d37", "#25b4cb", "#b9e8ff"],
+    sky: ["#3985c4", "#c4e6ff", "#ffffff", "#f5ce7c"],
+    ocean: ["#145775", "#031f42", "#43d6d8", "#fc8bba"],
+    christmas: ["#14294c", "#527b95", "#eaf8ff", "#d84545"]
+};
+
+function drawRide(now) {
+    if (!rideRunning) return;
+
+    const dt = clamp((now - rideLastFrame) / 1000, 0, .05);
+    rideLastFrame = now;
+
+    if (!ridePaused) rideElapsed += dt;
+
+    const game = games[rideGame];
+    const colors = palettes[game.theme];
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const t = rideElapsed;
+    const cinematic = $("cinematicRide").checked;
+
+    const cameraMotion =
+        $("arcadeMotion").checked &&
+        !$("reducedMotion").checked;
+
+    const curve = Math.sin(t * .5 + rideIndex) * 100;
+
+    const horizon = h * .45 +
+        (cameraMotion ? Math.sin(t * .8) * 18 : 0);
+
+    const steering = cinematic
+        ? Math.sin(t * .3) * .2
+        : rideSteering;
+
+    ctx.clearRect(0, 0, w, h);
+
+    const sky = ctx.createLinearGradient(0, 0, 0, h);
+
+    sky.addColorStop(0, colors[0]);
+    sky.addColorStop(1, colors[1]);
+
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.save();
+
+    if (cameraMotion) {
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate(Math.sin(t * .6 + rideIndex) * .025);
+        ctx.translate(-w / 2, -h / 2);
+    }
+
+    if (["neon", "coaster", "river", "christmas"].includes(game.theme)) {
+        drawPath(w, h, horizon, curve, steering, colors, t, game.theme);
+    }
+
+    for (const object of rideObjects) {
+        const depth = (object.z - t * .12 + 1000) % 1;
+
+        const scale = 1 / Math.max(.08, depth);
+
+        const x = w / 2 +
+            object.x * scale * 90 +
+            curve * .3 -
+            steering * 70;
+
+        const y = horizon +
+            (object.y - .3) * scale * 90;
+
+        const size = Math.min(65, object.size * scale);
+
+        ctx.fillStyle = colors[2];
+
+        if (game.theme === "christmas") {
+            ctx.beginPath();
+            ctx.moveTo(x, y - size * 2);
+            ctx.lineTo(x - size, y + size);
+            ctx.lineTo(x + size, y + size);
+            ctx.closePath();
+            ctx.fill();
+        } else if (game.theme === "sky") {
+            ctx.beginPath();
+            ctx.ellipse(x, y, size * 3, size, 0, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        if (
+            !cinematic &&
+            !object.collected &&
+            depth < .1 &&
+            Math.abs(object.x - steering) < .25
+        ) {
+            object.collected = true;
+            rideScore += 10;
+        }
+    }
+
+    ctx.restore();
+
+    ctx.fillStyle = "#0009";
+    ctx.fillRect(0, 0, w, 75);
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 24px system-ui";
+    ctx.fillText(game.rides[rideIndex], 22, 32);
+
+    ctx.font = "16px system-ui";
+    ctx.fillText(
+        cinematic ? "Cinematic Mode" : "Score: " + rideScore,
+        22,
+        57
+    );
+
+    ctx.fillStyle = "#ffffff33";
+    ctx.fillRect(20, h - 25, w - 40, 8);
+
+    ctx.fillStyle = colors[3];
+    ctx.fillRect(
+        20,
+        h - 25,
+        (w - 40) * clamp(t / rideDuration, 0, 1),
+        8
+    );
+
+    $("rideStats").textContent =
+        formatTime(t) + " / " + formatTime(rideDuration) +
+        " | " + (cinematic ? "Cinematic" : "Interactive") +
+        " | Score: " + rideScore;
+
+    if (ridePaused) {
+        ctx.fillStyle = "#0009";
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 40px system-ui";
+        ctx.textAlign = "center";
+        ctx.fillText("PAUSED", w / 2, h / 2);
+        ctx.textAlign = "left";
+    }
+
+    if (rideElapsed >= rideDuration) {
+        finishRide();
+    }
+}
+
+function drawPath(w, h, horizon, curve, steering, colors, t, theme) {
+    const center = w / 2 - steering * 100;
+
+    ctx.fillStyle = theme === "river" ? "#176d8a" : "#192331";
+
+    ctx.beginPath();
+    ctx.moveTo(center + curve - 10, horizon);
+    ctx.lineTo(center + curve + 10, horizon);
+    ctx.lineTo(w * .95, h);
+    ctx.lineTo(w * .05, h);
+    ctx.closePath();
+    ctx.fill();
+
+    for (let i = 0; i < 22; i++) {
+        const p = (i / 22 + t * .35) % 1;
+        const y = horizon + p * p * (h - horizon);
+        const width = 10 + p * w * .44;
+        const x = center + curve * (1 - p);
+
+        ctx.strokeStyle = i % 2 ? colors[2] : colors[3];
+        ctx.lineWidth = Math.max(1, p * 5);
+
+        ctx.beginPath();
+        ctx.moveTo(x - width, y);
+        ctx.lineTo(x + width, y);
+        ctx.stroke();
+    }
+
+    ctx.strokeStyle = colors[2];
+    ctx.lineWidth = 5;
+
+    for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(center + curve + side * 10, horizon);
+        ctx.quadraticCurveTo(
+            center + side * 120,
+            h * .75,
+            center + side * w * .43,
+            h
+        );
+        ctx.stroke();
+    }
+}
+
+function finishRide() {
+    rideRunning = false;
+
+    const id = rideGame + "-" + rideIndex;
+
+    if (!completed.includes(id)) completed.push(id);
+
+    writeStorage("smw-completed-rides", completed);
+    updateArcadeStats();
+
+    ctx.fillStyle = "#000b";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#ffd477";
+    ctx.textAlign = "center";
+    ctx.font = "bold 45px system-ui";
+
+    ctx.fillText(
+        "RIDE COMPLETE!",
+        canvas.width / 2,
+        canvas.height / 2
+    );
+
+    ctx.font = "20px system-ui";
+
+    ctx.fillText(
+        "Thanks for riding with Sammy Motion Works.",
+        canvas.width / 2,
+        canvas.height / 2 + 45
+    );
+
+    ctx.textAlign = "left";
+
+    notify("Ride completed!");
+}
+
+function updateArcadeStats() {
+    $("completedRides").textContent =
+        completed.length + " of 56 rides completed";
+
+    const achievements = [];
+
+    if (completed.length >= 1) achievements.push("First Ride");
+    if (completed.length >= 8) achievements.push("Arcade Explorer");
+    if (completed.length >= 28) achievements.push("Halfway Around");
+    if (completed.length >= 56) achievements.push("Ultimate Rider");
+
+    $("arcadeAchievements").textContent =
+        achievements.length
+            ? "Achievements: " + achievements.join(" • ")
+            : "Complete your first ride to earn an achievement.";
+}
+
+function randomRide() {
+    const game = Math.floor(Math.random() * 7);
+    const ride = Math.floor(Math.random() * 8);
+
+    selectGame(game);
+    startRide(game, ride);
+}
+
+const christmasFeatures = [
+    ["Cue Editor", "studio"],
+    ["AutoCue Preview", "studio"],
+    ["Virtual Simulator", "studio"],
+    ["Motion Presets", "studio"],
+    ["Multi-Track Timeline", "studio"],
+    ["Project Saving", "studio"],
+    ["Digital Cinema", "cinema"],
+    ["Virtual Auditorium", "cinema"],
+    ["Virtual Arcade", "arcade"],
+    ["Accessibility", "settings"],
+    ["Christmas Theme", "christmas"],
+    ["Snowfall", "christmas"]
+];
+
+function buildChristmas() {
+    $("christmasGifts").replaceChildren();
+
+    const now = new Date();
+
+    const day =
+        now.getFullYear() > 2026 ? 12 :
+        now.getFullYear() < 2026 ? 0 :
+        now.getMonth() === 11 ? Math.min(12, now.getDate()) : 0;
+
+    christmasFeatures.forEach((feature, index) => {
+        const unlocked = christmasUnlocked || index < day;
+
+        const gift = document.createElement("div");
+        gift.className = "gift";
+
+        const icon = document.createElement("span");
+        icon.textContent = unlocked ? "🎁" : "🔒";
+
+        const title = document.createElement("strong");
+        title.textContent = "Day " + (index + 1);
+
+        const description = document.createElement("p");
+        description.textContent = unlocked
+            ? feature[0]
+            : "Christmas Surprise";
+
+        gift.append(icon, title, description);
+
+        if (unlocked) {
+            const button = document.createElement("button");
+            button.textContent = "Explore";
+
+            button.onclick = () => showPage(feature[1]);
+
+            gift.appendChild(button);
+        }
+
+        $("christmasGifts").appendChild(gift);
+    });
+
+    $("christmasStatus").textContent = christmasUnlocked
+        ? "All 12 Christmas showcases revealed for free!"
+        : "Reveal every Christmas showcase without waiting.";
+}
+
+function unlockChristmas() {
+    christmasUnlocked = true;
+
+    writeStorage("smw-christmas-unlocked", true);
+
+    buildChristmas();
+
+    document.body.classList.add("christmas");
+
+    notify("Merry Christmas! All 12 showcases revealed.");
+}
+
+function toggleChristmasTheme() {
+    document.body.classList.toggle("christmas");
+    saveSettings(true);
+}
+
+function toggleSnow() {
+    snowEnabled = !snowEnabled;
+    $("snow").replaceChildren();
+
+    if (!snowEnabled || $("reducedMotion").checked) return;
+
+    for (let i = 0; i < 35; i++) {
+        const flake = document.createElement("div");
+
+        flake.className = "snowflake";
+        flake.textContent = "❄";
+        flake.style.left = Math.random() * 100 + "%";
+        flake.style.fontSize = 8 + Math.random() * 14 + "px";
+        flake.style.animationDuration = 6 + Math.random() * 10 + "s";
+        flake.style.animationDelay = -Math.random() * 15 + "s";
+
+        $("snow").appendChild(flake);
+    }
+}
+
+function applySettings() {
+    document.body.classList.toggle(
+        "high-contrast",
+        $("highContrast").checked
+    );
+
+    document.body.classList.toggle(
+        "large-text",
+        $("largeText").checked
+    );
+
+    document.body.classList.toggle(
+        "reduced-motion",
+        $("reducedMotion").checked
+    );
+
+    if ($("reducedMotion").checked) {
+        $("snow").replaceChildren();
+        snowEnabled = false;
+    }
+}
+
+function saveSettings(silent = false) {
+    applySettings();
+
+    const settings = {
+        contrast: $("highContrast").checked,
+        largeText: $("largeText").checked,
+        reducedMotion: $("reducedMotion").checked,
+        autosave: $("autosave").checked,
+        intensity: $("visualIntensity").value,
+        christmas: document.body.classList.contains("christmas")
+    };
+
+    if (writeStorage("smw-settings", settings) && !silent) {
+        notify("Settings saved.");
+    }
+}
+
+function loadSettings() {
+    const settings = readStorage("smw-settings", {});
+
+    $("highContrast").checked = Boolean(settings.contrast);
+    $("largeText").checked = Boolean(settings.largeText);
+    $("reducedMotion").checked = Boolean(settings.reducedMotion);
+    $("autosave").checked = settings.autosave !== false;
+
+    $("visualIntensity").value =
+        clamp(number(settings.intensity, 50), 0, 100);
+
+    document.body.classList.toggle(
+        "christmas",
+        Boolean(settings.christmas)
+    );
+
+    applySettings();
+}
+
+function resetSettings() {
+    $("highContrast").checked = false;
+    $("largeText").checked = false;
+    $("reducedMotion").checked = false;
+    $("autosave").checked = true;
+    $("visualIntensity").value = 50;
+
+    document.body.classList.remove("christmas");
+
+    saveSettings();
+}
+
+["highContrast", "largeText", "reducedMotion"].forEach(id => {
+    $(id).addEventListener("change", applySettings);
+});
+
+let lastAnalysis = 0;
+let lastVisualUpdate = 0;
+let lastTimelineUpdate = 0;
+
+function animationLoop(now) {
+    if (now - lastAnalysis >= 50) {
+        analyzeAudio();
+        lastAnalysis = now;
+    }
+
+    if (now - lastVisualUpdate >= 33) {
+        updateVirtualMotion();
+        lastVisualUpdate = now;
+    }
+
+    if (
+        activePage === "studio" &&
+        !player.paused &&
+        number($("timelineZoom").value) > 1 &&
+        now - lastTimelineUpdate >= 500
+    ) {
+        renderTimeline();
+        lastTimelineUpdate = now;
+    }
+
+    if (activePage === "arcade" && rideRunning) {
+        drawRide(now);
+    }
+
+    requestAnimationFrame(animationLoop);
+}
+
+setInterval(() => {
+    if ($("autosave").checked) {
+        saveProject(true);
+    }
+}, 15000);
+
+window.addEventListener("pagehide", () => {
+    if ($("autosave").checked) saveProject(true);
+});
+
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+        player.pause();
+        ridePaused = true;
+    }
+});
+
+loadSettings();
+
+christmasUnlocked = Boolean(
+    readStorage("smw-christmas-unlocked", false)
+);
+
+const savedProject = readStorage("smw-project", null);
+
+if (savedProject) {
+    try {
+        applyProject(savedProject);
+        undoStack = [];
+        redoStack = [];
+    } catch {
+        notify("Saved project could not be restored.");
+    }
+}
+
+buildAuditorium();
+buildArcade();
+buildChristmas();
+updateArcadeStats();
+renderAll();
+
+requestAnimationFrame(animationLoop);
+
+</script>
+</body>
+</html>
